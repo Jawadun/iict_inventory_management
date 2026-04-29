@@ -1,0 +1,15 @@
+{
+  "name": "iict-inventory-management",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "docker:up": "docker-compose -f docker-compose.dev.yml down 2>/dev/null || true; docker-compose -f docker-compose.dev.yml up -d",
+    "docker:down": "docker-compose -f docker-compose.dev.yml down",
+    "docker:logs": "docker-compose -f docker-compose.dev.yml logs -f",
+    "docker:migrate": "docker-compose -f docker-compose.dev.yml --profile migration run --rm migrate",
+    "docker:build": "docker-compose -f docker-compose.dev.yml build",
+    "docker:prod:up": "docker-compose down 2>/dev/null || true; docker-compose up -d",
+    "docker:prod:down": "docker-compose down",
+    "docker:prod:logs": "docker-compose logs -f"
+  }
+}

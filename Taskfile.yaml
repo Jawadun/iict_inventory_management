@@ -1,0 +1,131 @@
+version: '3'
+
+dotenv: ['.env']
+
+vars:
+  COMPOSE_DEV: "docker compose -f docker-compose.dev.yml"
+  COMPOSE: "docker compose"
+
+tasks:
+  default:
+    desc: Show all available tasks
+    cmds:
+      - task --list
+
+  # ----------------------- Development -----------------------
+  dev:up:
+    desc: Start development environment (always clean)
+    cmds:
+      - "{{.COMPOSE_DEV}} down 2>/dev/null || true"
+      - "{{.COMPOSE_DEV}} up -d"
+
+  dev:down:
+    desc: Stop development environment
+    cmds:
+      - "{{.COMPOSE_DEV}} down"
+
+  dev:restart:
+    desc: Restart development environment
+    cmds:
+      - "{{.COMPOSE_DEV}} restart"
+
+  dev:logs:
+    desc: Follow logs for all services
+    cmds:
+      - "{{.COMPOSE_DEV}} logs -f"
+
+  dev:logs:backend:
+    desc: Follow backend logs
+    cmds:
+      - "{{.COMPOSE_DEV}} logs -f backend"
+
+  dev:logs:frontend:
+    desc: Follow frontend logs
+    cmds:
+      - "{{.COMPOSE_DEV}} logs -f frontend"
+
+  dev:build:
+    desc: Rebuild development containers
+    cmds:
+      - "{{.COMPOSE_DEV}} build --no-cache"
+
+  # ----------------------- Production -----------------------
+  prod:up:
+    desc: Start production environment (always clean)
+    cmds:
+      - "{{.COMPOSE}} down 2>/dev/null || true"
+      - "{{.COMPOSE}} up -d"
+
+  prod:down:
+    desc: Stop production environment (removes volumes)
+    cmds:
+      - "{{.COMPOSE}} down -v"
+
+  prod:restart:
+    desc: Restart production environment
+    cmds:
+      - "{{.COMPOSE}} restart"
+
+  prod:build:
+    desc: Build production images
+    cmds:
+      - "{{.COMPOSE}} build --no-cache"
+
+  # ----------------------- Database -----------------------
+  db:migrate:
+    desc: Run database migrations
+    cmds:
+      - "{{.COMPOSE_DEV}} --profile migration run --rm migrate"
+
+  db:rollback:
+    desc: Rollback last migration
+    cmds:
+      - "{{.COMPOSE_DEV}} --profile migration run --rm migrate npm run db:rollback"
+
+  db:shell:
+    desc: Open psql shell
+    cmds:
+      - "{{.COMPOSE_DEV}} exec postgres psql -U postgres -d iict_inventory"
+
+  db:status:
+    desc: Show migration status
+    cmds:
+      - '{{.COMPOSE_DEV}} exec postgres psql -U postgres -d iict_inventory -c "SELECT name, executed_at FROM _migrations ORDER BY name;"'
+
+  # ----------------------- Shell Access -----------------------
+  shell:backend:
+    desc: Open shell in backend container
+    cmds:
+      - "{{.COMPOSE_DEV}} exec backend sh"
+
+  shell:frontend:
+    desc: Open shell in frontend container
+    cmds:
+      - "{{.COMPOSE_DEV}} exec frontend sh"
+
+  # ----------------------- Cleanup -----------------------
+  clean:
+    desc: Remove all containers and volumes
+    cmds:
+      - "{{.COMPOSE_DEV}} down -v --rmi local"
+
+  clean:all:
+    desc: Remove everything including unused images
+    cmds:
+      - "{{.COMPOSE_DEV}} down -v --rmi all --remove-orphans"
+
+  # ----------------------- Setup -----------------------
+  setup:
+    desc: Initialize project (copy env, start services, run migrations)
+    deps: [setup:env]
+    cmds:
+      - task: dev:up
+      - "sleep 5"
+      - task: db:migrate
+
+  setup:env:
+    desc: Copy .env.example to .env if not exists
+    cmds:
+      - test -f .env || cp .env.example .env
+    status:
+      - test -f .env
